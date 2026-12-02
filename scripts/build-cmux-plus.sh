@@ -5,6 +5,7 @@
 # and commit Casks/cmux-plus.rb.
 set -euo pipefail
 CHECKOUT="$(cd "$1" && pwd)"; VERSION="$2"
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*-plus\.[0-9]+$ ]] || { echo "version must look like 0.66.0-plus.1" >&2; exit 2; }
 TAP="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${CMUX_PLUS_WORK:-$HOME/Library/Caches/cmux-plus-build}"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -33,6 +34,12 @@ $PB -c "Delete :LSEnvironment" "$PLIST" 2>/dev/null || true
 $PB -c "Add :LSEnvironment dict" "$PLIST"
 $PB -c "Add :LSEnvironment:CMUX_TAG string plus" "$PLIST"
 $PB -c "Add :LSEnvironment:CMUX_AUTH_CALLBACK_SCHEME string cmux-dev-plus" "$PLIST"
+# CMUX_PLUS_BUILD=1 reaches the bundled CLI through every terminal, so
+# `cmux welcome` and friends know they are cmux Plus (see CmuxPlusBuild).
+$PB -c "Add :LSEnvironment:CMUX_PLUS_BUILD string 1" "$PLIST"
+# The app compares this with the newest plus-v* GitHub release to offer updates.
+$PB -c "Delete :CmuxPlusVersion" "$PLIST" 2>/dev/null || true
+$PB -c "Add :CmuxPlusVersion string $VERSION" "$PLIST"
 
 "$CHECKOUT/scripts/strip-release-bundle.sh" "$APP" >/dev/null 2>&1
 "$TAP/scripts/adhoc-sign.sh" "$APP"
